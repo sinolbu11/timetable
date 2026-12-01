@@ -1,11 +1,11 @@
-﻿# 내 시간표 (트레이 앱) v1.7.1
+﻿# 내 시간표 (트레이 앱) v1.7.2
 param([string]$Launcher = '')   # 내 시간표.exe 로 실행하면 exe 위치가 들어와요 (자동 실행 등록용)
 # ─────────────────────────────────────────────────────────────
 # [수업계 선생님] 나눠 주기 전에 아래 줄에 PC 앱용 배포 주소를 넣어 두면,
 # 선생님들은 처음 실행할 때 메일로 받은 개인 코드만 넣으면 돼요.
 $PresetDataUrl = 'https://script.google.com/a/macros/simin.hs.kr/s/AKfycbwfjmnh56py7G_Bs-1wSv_Bf6CPQLYwP5QMcRwXevhIvBkv8YDeuYQbCztsrGoAI2MV/exec'
 # 자동 업데이트: 아래 주소의 version.txt 가 더 높으면 timetable_tray.ps1 을 내려받아 바꿔요. (설정에서 끌 수 있음)
-$AppVersion = '1.7.1'
+$AppVersion = '1.7.2'
 $UpdateBase = 'https://sinolbu11.github.io/timetable/pc/'
 $ScriptPath = $PSCommandPath
 # ─────────────────────────────────────────────────────────────
@@ -46,7 +46,7 @@ function Unprotect-Text([string]$Enc) {
 $script:Cfg = $null
 if (Test-Path $CfgPath) { try { $script:Cfg = [IO.File]::ReadAllText($CfgPath, [Text.Encoding]::UTF8) | ConvertFrom-Json } catch { } }
 if (-not $script:Cfg) { $script:Cfg = New-Object psobject }
-foreach ($kv in @(@('DataUrl', ''), @('CodeEnc', ''), @('Name', ''), @('PageUrl', $DefaultPage), @('Pinned', $false), @('SeenSig', ''), @('MornDay', ''), @('EveDay', ''), @('AdminDay', ''), @('HomeDay', ''), @('Sound', $false), @('PreMin', 10), @('EveOn', $true), @('EveTime', '16:30'), @('Reminded', ''), @('AutoUpdate', $true), @('UpdDay', ''))) {
+foreach ($kv in @(@('DataUrl', ''), @('CodeEnc', ''), @('Name', ''), @('PageUrl', $DefaultPage), @('Pinned', $false), @('SeenSig', ''), @('MornDay', ''), @('EveDay', ''), @('AdminDay', ''), @('HomeDay', ''), @('Sound', $false), @('PreMin', 10), @('EveOn', $true), @('EveTime', '16:30'), @('Reminded', ''), @('AutoUpdate', $true), @('AutoStart', $true), @('UpdDay', ''))) {
   if (-not ($script:Cfg.PSObject.Properties.Name -contains $kv[0])) { $script:Cfg | Add-Member -NotePropertyName $kv[0] -NotePropertyValue $kv[1] }
 }
 if (-not $script:Cfg.DataUrl -and $PresetDataUrl) { $script:Cfg.DataUrl = $PresetDataUrl }
@@ -893,6 +893,7 @@ function Show-Settings {
       $script:Cfg.EveTime = [string]$script:dlg_evt.SelectedItem
       $script:Cfg.AutoUpdate = [bool]$script:dlg_upd.Checked
       Save-Cfg
+      $script:Cfg.AutoStart = [bool]$script:dlg_chk.Checked; Save-Cfg
       try { Set-Startup $script:dlg_chk.Checked } catch { [void][System.Windows.Forms.MessageBox]::Show('자동 실행을 등록하지 못했어요: ' + $_.Exception.Message, '내 시간표') }
       $script:Sig = $null
       Refresh $false
@@ -937,6 +938,26 @@ $timer.Add_Tick({
 })
 $timer.Start()
 
+# 시작 프로그램에 남은 예전 '내 시간표' bat/cmd (웹 주소를 여는 첫 버전) 를 치움.
+# 지우지 않고 %APPDATA%\SchoolTimetable\old_startup 으로 옮겨 둬요. 다른 프로그램 파일은 건드리지 않아요.
+function Clean-OldStartup {
+  $dir = [Environment]::GetFolderPath('Startup')
+  if (-not $dir -or -not (Test-Path $dir)) { return }
+  $dst = Join-Path $AppDir 'old_startup'
+  foreach ($f in @(Get-ChildItem -LiteralPath $dir -File -ErrorAction SilentlyContinue | Where-Object { $_.Extension -in '.bat', '.cmd' })) {
+    $txt = ''
+    try { $txt = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::GetEncoding(949)) } catch { }
+    $u8 = ''
+    try { $u8 = [IO.File]::ReadAllText($f.FullName, [Text.Encoding]::UTF8) } catch { }
+    $all = $txt + ' ' + $u8
+    $mine = ($all -match '내 시간표' -or $f.Name -match '시간표') -and ($all -match 'URL=' -or $all -match 'script\.google\.com' -or $all -match '웹 앱 주소')
+    if (-not $mine) { continue }
+    if (-not (Test-Path $dst)) { New-Item -ItemType Directory -Path $dst -Force | Out-Null }
+    $to = Join-Path $dst ($f.BaseName + '_' + (Get-Date).ToString('yyyyMMddHHmmss') + $f.Extension)
+    Move-Item -LiteralPath $f.FullName -Destination $to -Force
+  }
+}
+
 # 1분마다 지금 교시·다음 수업 표시만 다시 계산 (서버에 묻지 않음)
 $minute = New-Object System.Windows.Forms.Timer
 $minute.Interval = 60 * 1000
@@ -949,7 +970,9 @@ $boot = New-Object System.Windows.Forms.Timer
 $boot.Interval = 500
 $boot.Add_Tick({
   $boot.Stop()
-  if (Test-Path $StartupLnk) { try { Set-Startup $true } catch { } }   # 예전 방식으로 등록된 자동 실행을 창 없는 방식으로 고쳐 둠
+  # 자동 실행 정리: 예전 bat 치우기 + 바로가기를 지웠으면 다시 만들기 (설정에서 끈 경우는 그대로)
+  try { Clean-OldStartup } catch { }
+  if ([bool]$script:Cfg.AutoStart -or (Test-Path $StartupLnk)) { try { Set-Startup $true } catch { } }
   if (-not (Is-Ready)) {
     $tray.BalloonTipTitle = '내 시간표'
     $tray.BalloonTipText = '처음 한 번 설정이 필요해요. 이 알림이나 아이콘을 눌러 주세요.'
