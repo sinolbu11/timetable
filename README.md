@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" alt="심인고 내 시간표" width="100%">
+  <img src="docs/assets/banner.svg" alt="내 시간표" width="100%">
 </p>
 
 <p align="center">
@@ -75,7 +75,6 @@ flowchart LR
 | 🏠 | **소개 페이지** | https://sinolbu11.github.io/timetable/intro/ |
 | 📱 | **모바일 앱** (선생님·학생) | https://sinolbu11.github.io/timetable/ |
 | 💻 | **PC 프로그램 설치·업데이트** | [업데이트.zip](docs/배포파일/업데이트.zip) 받기 → 압축 풀고 `업데이트.bat` 더블클릭 |
-| 🖨️ | **반별 QR 안내문** | [배포파일 폴더](docs/배포파일) |
 | 🔢 | 버전 확인 | 앱 [sw.js](https://sinolbu11.github.io/timetable/sw.js) · PC [version.txt](https://sinolbu11.github.io/timetable/pc/version.txt) |
 
 ## 📘 설명서
@@ -108,4 +107,4 @@ flowchart LR
 > **이 저장소는 공개예요.** 교사 명단, 개인 코드, 시간표 엑셀, 시트 주소, 화면 캡처처럼 개인정보가 담긴 파일은 올리지 마세요.
 
 <br>
-<p align="center"><sub>🏫 심인고등학교 수업계 · 2026</sub></p>
+<p align="center"><sub>🏫 내 시간표 · 2026</sub></p>

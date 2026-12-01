@@ -3,7 +3,7 @@ param([string]$Launcher = '')   # 내 시간표.exe 로 실행하면 exe 위치�
 # ─────────────────────────────────────────────────────────────
 # [수업계 선생님] 나눠 주기 전에 아래 줄에 PC 앱용 배포 주소를 넣어 두면,
 # 선생님들은 처음 실행할 때 메일로 받은 개인 코드만 넣으면 돼요.
-$PresetDataUrl = 'https://script.google.com/a/macros/simin.hs.kr/s/AKfycbwfjmnh56py7G_Bs-1wSv_Bf6CPQLYwP5QMcRwXevhIvBkv8YDeuYQbCztsrGoAI2MV/exec'
+$PresetDataUrl = 'https://script.google.com/macros/s/AKfycbwfjmnh56py7G_Bs-1wSv_Bf6CPQLYwP5QMcRwXevhIvBkv8YDeuYQbCztsrGoAI2MV/exec'
 # 자동 업데이트: 아래 주소의 version.txt 가 더 높으면 timetable_tray.ps1 을 내려받아 바꿔요. (설정에서 끌 수 있음)
 $AppVersion = '1.7.2'
 $UpdateBase = 'https://sinolbu11.github.io/timetable/pc/'
@@ -33,7 +33,7 @@ $AppDir = Join-Path $env:APPDATA 'SchoolTimetable'
 if (-not (Test-Path $AppDir)) { New-Item -ItemType Directory -Path $AppDir | Out-Null }
 $CfgPath = Join-Path $AppDir 'tray.json'
 $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
-$DefaultPage = 'https://script.google.com/a/macros/simin.hs.kr/s/AKfycbzh_lcGZyc-DlEl_ZestW3MBATJCIy9lLNwA3yNaF7qIIht2yIkRCnuJdokrzDdcjyaEQ/exec'
+$DefaultPage = 'https://script.google.com/macros/s/AKfycbzh_lcGZyc-DlEl_ZestW3MBATJCIy9lLNwA3yNaF7qIIht2yIkRCnuJdokrzDdcjyaEQ/exec'
 
 function Protect-Text([string]$Text) { if (-not $Text) { return '' }; return (ConvertFrom-SecureString (ConvertTo-SecureString $Text -AsPlainText -Force)) }
 function Unprotect-Text([string]$Enc) {

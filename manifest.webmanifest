@@ -1,7 +1,7 @@
 {
-  "name": "심인고 내 시간표",
+  "name": "내 시간표",
   "short_name": "내 시간표",
-  "description": "심인고등학교 시간표와 바뀐 수업을 바로 확인해요.",
+  "description": "내 시간표와 바뀐 수업을 바로 확인해요.",
   "lang": "ko",
   "start_url": "./",
   "scope": "./",
