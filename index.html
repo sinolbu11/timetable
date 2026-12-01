@@ -330,12 +330,21 @@ function render() {
   if (dayObj.bellNote) h += '<div class="band"><span>⏰ ' + esc(dayObj.bellNote) + '</span></div>';
   var cur = null, m = nowMin();
   if (isT) (dBells || []).forEach(function (b) { if (m >= hm(b.s) && m < hm(b.e)) cur = b.p; });
+  // 점심 위치: 교시 사이 간격이 가장 긴 곳(30분 이상). 시각이 없으면 예전처럼 4교시 뒤
+  var lunchP = 4, lunchGap = 0, bb = dBells || [];
+  if (bb.length > 1) {
+    lunchP = 0;
+    for (var li = 0; li < bb.length - 1; li++) {
+      var gap = hm(bb[li + 1].s) - hm(bb[li].e);
+      if (gap >= 30 && gap > lunchGap) { lunchGap = gap; lunchP = bb[li].p; }
+    }
+  }
   rows.forEach(function (r) {
     var bl = (dBells || [])[r.p - 1], cls = 'row ' + r.kind + (cur === r.p ? ' now' : '');
     var tag = r.tag ? '<span class="tag ' + (r.kind === 'drop' ? 'drop' : r.kind === 'bad' ? 'bad' : '') + '">' + esc(r.tag) + '</span>' : (cur === r.p ? '<span class="tag now">지금</span>' : '');
     h += '<div class="' + cls + '"><span class="p">' + r.p + '교시' + (bl ? '<small>' + bl.s + '</small>' : '') + '</span><span class="t">' + r.text + '</span>' + tag + '</div>';
-    if (r.p === 4 && rows.length > 4) {
-      var b4 = (dBells || [])[3], b5 = (dBells || [])[4];
+    if (lunchP && r.p === lunchP && rows.length > lunchP) {
+      var b4 = (dBells || [])[lunchP - 1], b5 = (dBells || [])[lunchP];
       h += '<div class="lunch">점심시간' + (b4 && b5 ? ' · ' + b4.e + '~' + b5.s : '') + '</div>';
     }
   });
