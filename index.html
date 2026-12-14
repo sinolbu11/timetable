@@ -336,7 +336,7 @@ function render() {
   function evHtml(p) {
     return evs.filter(function (e) { return e.after === p || (p === rows.length && e.after > p); }).map(function (e) {
       var on = isT && m >= hm(e.s) && m < hm(e.e);
-      return '<div class="row ev' + (on ? ' now' : '') + '"><span class="p">🎉<small>' + e.s + '</small></span><span class="t"><b>' + esc(e.t) + '</b><small>' + e.s + '~' + e.e + ' · 교시 아님</small></span>' + (on ? '<span class="tag now">지금</span>' : '') + '</div>';
+      return '<div class="row ev' + (on ? ' now' : '') + '"><span class="p">🎉<small>' + e.s + '</small></span><span class="t"><b>' + esc(e.t) + '</b></span>' + (on ? '<span class="tag now">지금</span>' : '') + '</div>';
     }).join('');
   }
   // 점심 위치: 교시(와 그 뒤 행사) 사이 빈 시간이 가장 긴 곳(30분 이상). 시각이 없으면 예전처럼 4교시 뒤
