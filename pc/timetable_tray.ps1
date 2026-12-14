@@ -5,7 +5,7 @@ param([string]$Launcher = '')   # 내 시간표.exe 로 실행하면 exe 위치�
 # 선생님들은 처음 실행할 때 메일로 받은 개인 코드만 넣으면 돼요.
 $PresetDataUrl = 'https://script.google.com/macros/s/AKfycbwfjmnh56py7G_Bs-1wSv_Bf6CPQLYwP5QMcRwXevhIvBkv8YDeuYQbCztsrGoAI2MV/exec'
 # 자동 업데이트: 아래 주소의 version.txt 가 더 높으면 timetable_tray.ps1 을 내려받아 바꿔요. (설정에서 끌 수 있음)
-$AppVersion = '1.7.2'
+$AppVersion = '1.7.3'
 $UpdateBase = 'https://sinolbu11.github.io/timetable/pc/'
 $ScriptPath = $PSCommandPath
 # ─────────────────────────────────────────────────────────────
@@ -305,6 +305,16 @@ function Get-ChangeLines {
 
 # ---------- 지금 교시 / 다음 수업 ----------
 function To-Min([string]$Hm) { $a = $Hm.Split(':'); return [int]$a[0] * 60 + [int]$a[1] }
+# 행사 (교시 아님): 시정 탭에 적은 "3교시 뒤 행사" 같은 줄
+function Get-TodayEvents {
+  if (-not $script:Data) { return @() }
+  return @(@(Get-Prop $script:Data 'events') | Where-Object { $_ })
+}
+function Get-EventNow {
+  $n = Get-Date; $m = $n.Hour * 60 + $n.Minute
+  foreach ($e in (Get-TodayEvents)) { if ($m -ge (To-Min $e.s) -and $m -lt (To-Min $e.e)) { return $e } }
+  return $null
+}
 function Get-NowNext {
   # 반환: @{ Now = '지금 2교시 · 3-5 물리학Ⅱ (10:30까지)'; Next = '다음 4교시 3-6 · 11:40 (25분 뒤)'; Short = '다음: 4교시 3-6 11:40'; P = 현재 교시 }
   $res = @{ Now = ''; Next = ''; Short = ''; P = 0 }
@@ -332,6 +342,8 @@ function Get-NowNext {
     $res.Short = '다음: ' + $b.p + '교시 ' + $r.Cls + ' ' + $b.s
     break
   }
+  $ev = Get-EventNow
+  if ($ev -and -not $res.Now) { $res.Now = '지금 ' + [string]$ev.t + ' (' + $ev.e + '까지)' }
   if (-not $res.Now -and -not $res.Next) {
     $last = $bells[$bells.Count - 1]
     if ($m -ge (To-Min $last.e)) { $res.Next = '오늘 수업이 모두 끝났어요.' }
@@ -594,6 +606,21 @@ function Render-Popup {
       if ([int]$now.DayOfWeek -eq 0 -or [int]$now.DayOfWeek -eq 6) { $msg = '주말이에요. 이번 주 변동은 아래에서 확인하세요.' }
       [void](Add-Label $inner $msg $FontBase $ColMuted $x $y $W); $y += 26
     }
+    $evs = Get-TodayEvents
+    $addEv = {
+      param([int]$after, [bool]$isLast)
+      foreach ($e in $evs) {
+        if (-not ([int]$e.after -eq $after -or ($isLast -and [int]$e.after -gt $after))) { continue }
+        $ep = New-Object System.Windows.Forms.Panel
+        $ep.Location = New-Object System.Drawing.Point($x, $script:EvY); $ep.Size = New-Object System.Drawing.Size($W, 28)
+        $ep.BackColor = $ColInfoBg; $ep.BorderStyle = 'FixedSingle'
+        [void](Add-Label $ep '행사' $FontBold $ColMuted 8 6 50)
+        [void](Add-Label $ep ([string]$e.t + '  ' + $e.s + '~' + $e.e + '  (교시 아님)') $FontBold $ColFg 62 6 ($W - 70))
+        $inner.Controls.Add($ep)
+        $script:EvY += 31
+      }
+    }
+    if ($rows.Count) { $script:EvY = $y; & $addEv 0 $false; $y = $script:EvY }
     foreach ($r in $rows) {
       $panel = New-Object System.Windows.Forms.Panel
       $panel.Location = New-Object System.Drawing.Point($x, $y); $panel.Size = New-Object System.Drawing.Size($W, 28)
@@ -613,6 +640,7 @@ function Render-Popup {
       [void](Add-Label $panel $t $font $fore 62 6 ($W - 112))
       $inner.Controls.Add($panel)
       $y += 31
+      $script:EvY = $y; & $addEv ([int]$r.P) ([int]$r.P -eq $rows[$rows.Count - 1].P); $y = $script:EvY
     }
     $y += 8
     # 이번 주 변동
